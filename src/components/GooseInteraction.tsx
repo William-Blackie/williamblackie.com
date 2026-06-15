@@ -45,8 +45,8 @@ export function GooseInteraction() {
                     repeatType: 'mirror',
                 }}
                 className="text-2xl cursor-pointer select-none opacity-40 hover:opacity-100 transition-opacity grayscale hover:grayscale-0"
-                aria-label="Mabyduck goose. Click for a honk."
-                title="Mabyduck Goose"
+                aria-label="Developerfy goose. Click for a honk."
+                title="Developerfy Goose"
             >
                 <span aria-hidden="true">🪿</span>
             </motion.button>

@@ -2,9 +2,9 @@ import { ArticleLayout } from '@/components/ArticleLayout'
 import { createArticleMetadata } from '@/lib/metadata'
 
 export const article = {
-    title: 'Many-to-Many relationships and the Django admin',
+    title: 'Django: Better Many-to-Many Relationships in the Admin',
     description:
-        'Notes on why default Django M2M admin widgets often feel like a database dump, and how to make them readable with semantic relationships and the right admin UI.',
+        'How to improve the developer experience and usability of Many-to-Many relationships by explicitly defining your relations and using optimized admin widgets.',
     author: 'William Blackie',
     date: '2026-05-21',
     path: '/articles/m2m-django-admin',
@@ -59,20 +59,19 @@ and even worse in code:
 from waffle.models import AbstractUserFlag
 
 class Flag(AbstractUserFlag):
-    # 'users' and 'projects' are handled internally by Waffle
     pass
 ```
 
-Re-declaring the fields lets you take back the relationship name and the
-SQL it produces:
+Here I give the reverse relations a name and add a link to our projects.
 
 ```python
+from django.conf import settings
 from django.db import models
 from waffle.models import AbstractUserFlag
 
 class Flag(AbstractUserFlag):
     users = models.ManyToManyField(
-        'auth.User',
+        settings.AUTH_USER_MODEL,
         related_name='flags',  # user.flags.all() now reads cleanly
         blank=True,
     )
@@ -84,26 +83,31 @@ class Flag(AbstractUserFlag):
     )
 ```
 
-The model is the same shape, but the queries get clearer, and the admin
-inherits a more honest name for the relation.
+Now I can use `user.flags.all()` and `project.flags.all()`. The
+`related_name` controls the Python API. The database table names stay
+the same when only that option changes.
 
 ## Pick widgets that respect how people read
 
-The second fix is to swap the default widget for something that does
-searching and selection in one place:
+For small relations, you can upgrade this to a searchable, two-column widget using `filter_horizontal`:
+
+```python
+from django.contrib import admin
+
+class FlagAdmin(admin.ModelAdmin):
+    # Replaces the multiple-select with a dual-box selector
+    filter_horizontal = ('users', 'projects')
+```
+
+For larger datasets, where loading all users into the page is too slow, you should use `autocomplete_fields`. This uses Select2 to load choices via an AJAX request as the user types:
 
 ```python
 class FlagAdmin(admin.ModelAdmin):
-    # Searchable dual-box for picking related rows.
-    filter_horizontal = ('users', 'projects')
-
-    # AJAX-backed search for the long lists.
+    # Enables AJAX-backed search as you type
     autocomplete_fields = ('users', 'projects')
 ```
 
-`filter_horizontal` removes the raw-ID scan and adds a filter box.
-`autocomplete_fields` adds a search-ahead picker for the lists that are
-too long for a dual box. Both are stock Django; nothing here is custom.
+_Note: To use `autocomplete_fields`, the related models (`User` and `Project` in this case) must have `search_fields` defined in their respective `ModelAdmin` classes._
 
 ## A small change, a quieter admin
 

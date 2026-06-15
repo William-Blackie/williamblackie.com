@@ -20,13 +20,8 @@ const ExcalidrawInner = dynamic(() => import('./ExcalidrawInner'), {
     ),
 })
 
-interface ExcalidrawWrapperProps {
-    height?: string
-    initialData?: Record<string, unknown>
-    theme?: 'dark' | 'light'
-    [key: string]: unknown
-}
-
-export function ExcalidrawWrapper(props: ExcalidrawWrapperProps) {
+export function ExcalidrawWrapper(
+    props: React.ComponentProps<typeof ExcalidrawInner>,
+) {
     return <ExcalidrawInner {...props} />
 }

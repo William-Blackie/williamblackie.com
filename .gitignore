@@ -9,3 +9,6 @@ chrome/
 
 # Sentry Config File
 .env.sentry-build-plugin
+
+# Local reference checkout for the code review article
+/code-review-skill-creator/

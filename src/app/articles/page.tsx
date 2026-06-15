@@ -1,6 +1,5 @@
 import { type Metadata } from 'next'
 import Link from 'next/link'
-import clsx from 'clsx'
 
 import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
@@ -94,12 +93,7 @@ function ArticlePreview({
         <Card
             as="article"
             href={article.path}
-            variant={featured ? 'default' : 'ghost'}
-            className={clsx(
-                featured ? 'p-6 sm:p-8' : (
-                    'border-ctp-surface0/70 border-t py-8'
-                ),
-            )}
+            className={featured ? 'sm:p-8' : ''}
         >
             <header>
                 <ArticleMetadata article={article} />
@@ -116,7 +110,7 @@ function ArticlePreview({
                 {article.description}
             </Card.Description>
             <TagList tags={article.tags ?? []} />
-            <Card.Cta className="mt-4">
+            <Card.Cta>
                 {featured ? 'Read latest article' : 'Read article'}
             </Card.Cta>
         </Card>
@@ -140,9 +134,12 @@ function ArticleArchive({
             >
                 All articles
             </h2>
-            <ol className="mt-6" aria-label="Older articles">
+            <ol
+                className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2"
+                aria-label="Older articles"
+            >
                 {articles.map((article) => (
-                    <li key={article.slug}>
+                    <li key={article.slug} className="h-full">
                         <ArticlePreview article={article} />
                     </li>
                 ))}

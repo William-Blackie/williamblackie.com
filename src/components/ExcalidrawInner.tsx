@@ -1,47 +1,69 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Excalidraw } from '@excalidraw/excalidraw'
+import { useMemo, useRef } from 'react'
+import { Excalidraw, convertToExcalidrawElements } from '@excalidraw/excalidraw'
+import type { ExcalidrawElementSkeleton } from '@excalidraw/excalidraw/data/transform'
+import type {
+    ExcalidrawImperativeAPI,
+    ExcalidrawProps,
+} from '@excalidraw/excalidraw/types'
 import { useTheme } from 'next-themes'
 
 import '@excalidraw/excalidraw/index.css'
 
-interface ExcalidrawInnerProps {
-    height?: string
-    initialData?: Record<string, unknown>
-    theme?: 'dark' | 'light'
-    [key: string]: unknown
-}
-
 export default function ExcalidrawInner({
     height = '500px',
-    initialData,
-    theme: propTheme,
+    theme,
+    elements,
+    'aria-label': label = 'Interactive diagram',
     ...props
-}: ExcalidrawInnerProps) {
+}: ExcalidrawProps & {
+    height?: string
+    elements?: ExcalidrawElementSkeleton[]
+    'aria-label'?: string
+}) {
     const { resolvedTheme } = useTheme()
-
-    const currentTheme = useMemo(() => {
-        return propTheme || (resolvedTheme === 'light' ? 'light' : 'dark')
-    }, [propTheme, resolvedTheme])
+    const initialData = useMemo(
+        () => elements && { elements: convertToExcalidrawElements(elements) },
+        [elements],
+    )
+    const api = useRef<ExcalidrawImperativeAPI | null>(null)
+    const fittedWidth = useRef(0)
 
     return (
         <div
-            style={{ height, width: '100%' }}
-            className="my-8 excalidraw-container"
+            style={{ height }}
+            className="excalidraw-container not-prose my-8"
             role="region"
-            aria-label="Interactive diagram"
-            aria-describedby="excalidraw-desc"
+            aria-label={label}
         >
-            <div id="excalidraw-desc" className="sr-only">
-                Use your mouse or keyboard to interact with the diagram
-                elements.
-            </div>
             <Excalidraw
-                initialData={
-                    initialData as import('@excalidraw/excalidraw/types').ExcalidrawInitialDataState
-                }
-                theme={currentTheme}
+                viewModeEnabled
+                initialData={initialData ?? null}
+                theme={theme ?? (resolvedTheme === 'dark' ? 'dark' : 'light')}
+                excalidrawAPI={(instance) => {
+                    api.current = instance
+                }}
+                onChange={(elements, { width }) => {
+                    // Fit after loading or resizing, without undoing manual zoom.
+                    if (
+                        elements.length &&
+                        api.current &&
+                        width !== fittedWidth.current
+                    ) {
+                        fittedWidth.current = width
+                        api.current.scrollToContent(elements, {
+                            fitToViewport: true,
+                            viewportZoomFactor: 0.93,
+                            canvasOffsets: {
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                bottom: 56,
+                            },
+                        })
+                    }
+                }}
                 {...props}
             />
         </div>
