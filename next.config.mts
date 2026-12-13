@@ -1,4 +1,7 @@
-import { withSentryConfig, type SentryBuildOptions } from '@sentry/nextjs'
+import {
+    withSentryConfig,
+    type SentryBuildOptions,
+} from '@sentry/nextjs/config'
 import nextMDX from '@next/mdx'
 import { type Options } from 'rehype-pretty-code'
 import { type NextConfig } from 'next'

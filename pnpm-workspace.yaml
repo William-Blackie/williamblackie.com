@@ -1,21 +1,31 @@
-nodeVersion: '24.15.0'
 saveExact: true
-minimumReleaseAge: 1080
+engineStrict: true
+verifyDepsBeforeRun: error
+
+# Wait two days for both direct and transitive releases.
+minimumReleaseAge: 2880
 minimumReleaseAgeStrict: true
 blockExoticSubdeps: true
-dangerouslyAllowAllBuilds: false
+trustLockfile: false
 trustPolicy: no-downgrade
+# @mermaid-js/parser 0.6.3 pins this January 2025 release without provenance.
+# Kept at the existing lockfile integrity until Excalidraw updates its parser.
+trustPolicyExclude:
+    - langium@3.3.1
+
+# Prebuilt platform packages work without downloading binaries in postinstall.
 strictDepBuilds: true
+dangerouslyAllowAllBuilds: false
 allowBuilds:
-    '@parcel/watcher': true
-    core-js: true
-    sharp: true
-    unrs-resolver: true
-    '@sentry/cli@2.58.6': true
-trustPolicyIgnoreAfter: 1080
-minimumReleaseAgeExclude:
-    - nanoid@3.3.8
-    - nanoid@5.0.9
-    - lodash-es@4.17.23
-    - lodash-es@4.17.24
-    - postcss@8.5.10
+    '@sentry/cli': false
+    sharp: false
+    unrs-resolver: false
+
+overrides:
+    lodash-es@<=4.17.23: ^4.17.24
+    nanoid@<3.3.18: ^3.3.18
+    nanoid@>=4.0.0 <5.1.16: ^5.1.16
+    postcss@<8.5.10: ^8.5.10
+    postcss-selector-parser@<6.1.5: ^6.1.5
+    '@sentry/bundler-plugins>glob@13': ^14.0.6
+    mermaid>katex@0.16: ^0.18.2

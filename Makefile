@@ -3,7 +3,7 @@ SHELL := /usr/bin/env bash
 
 PNPM := pnpm
 
-.PHONY: help install dev lint build start clean outdated audit update
+.PHONY: help install dev lint format check build start clean outdated audit update
 
 ## Show the help message
 help:
@@ -24,9 +24,9 @@ help:
 	  }' $(MAKEFILE_LIST)
 
 ### Setup
-## Install Node dependencies
+## Install the locked dependencies
 install:
-	$(PNPM) install
+	$(PNPM) install --frozen-lockfile
 
 ### Development
 ## Run Next.js development server
@@ -41,6 +41,10 @@ lint:
 format:
 	$(PNPM) run format
 
+## Check lint, types and formatting
+check:
+	$(PNPM) run check
+
 ## Build production assets
 build:
 	$(PNPM) build
@@ -54,14 +58,13 @@ start:
 outdated:
 	@$(PNPM) outdated || true
 
-## Run npm audit
+## Check locked dependencies for known advisories
 audit:
 	@$(PNPM) audit
 
-## Update packages within declared semver ranges
+## Refresh dependencies within the current version constraints
 update:
 	$(PNPM) update
-	$(PNPM) install
 
 ### Cleanup
 ## Remove local build artifacts

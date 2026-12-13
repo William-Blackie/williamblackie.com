@@ -9,6 +9,7 @@ My personal website and blog site built with Next.js, MDX, and Tailwind CSS.
 - [Setup](#setup)
 - [Development](#development)
 - [Commands](#commands)
+- [Dependency updates](#dependency-updates)
 - [Content layout](#content-layout)
 
 <!-- tocstop -->
@@ -18,21 +19,22 @@ My personal website and blog site built with Next.js, MDX, and Tailwind CSS.
 - Node 24
 - Next.js `16`
 - React `19`
-- Typescript
+- TypeScript
 - Tailwind CSS
 
 ## Prerequisites
 
-- Node.js `20+`
-- npm
+Use Node.js 24 (see `.nvmrc`) and Corepack. The `packageManager` field in
+`package.json` pins pnpm and its SHA-512 checksum.
 
 ## Setup
 
 ```bash
-npm install
+corepack enable pnpm
+pnpm install --frozen-lockfile
 ```
 
-Create `.env.local` in the project root:
+To enable comments, create `.env.local` in the project root.
 
 ```bash
 NEXT_PUBLIC_SITE_URL=https://www.williamblackie.com
@@ -55,36 +57,44 @@ NEXT_PUBLIC_GISCUS_CATEGORY_ID=DIC_kwDOExample4CExample
 ## Development
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
 ## Commands
 
-npm scripts:
+| Command | Purpose |
+| --- | --- |
+| `pnpm run dev` | Start the development server |
+| `pnpm run check` | Run ESLint, TypeScript, and Prettier checks |
+| `pnpm run format` | Format the source |
+| `pnpm run build` | Build the production site |
+| `pnpm run start` | Serve the production build |
+| `pnpm audit` | Check the lockfile for known advisories |
 
-- `npm run dev`
-- `npm run lint`
-- `npm run build`
-- `npm run start`
+Run `make help` for the equivalent Make targets.
 
-Make targets:
+## Dependency updates
 
-- `make help`
-- `make install`
-- `make dev`
-- `make lint`
-- `make build`
-- `make start`
-- `make outdated`
-- `make audit`
-- `make update`
+Use `pnpm add <package>` or `pnpm add -D <package>` and commit the manifest
+and `pnpm-lock.yaml` together. Review changes to dependency sources, integrity
+hashes, and installation scripts. Run `pnpm audit`, `pnpm run check`, and
+`pnpm run build` before merging.
+
+New releases must be at least 48 hours old. The [pnpm settings](https://pnpm.io/supply-chain-security)
+also block non-registry transitive dependencies and check for drops in
+publisher trust. The one exception in `pnpm-workspace.yaml` is for the
+specific Langium release required by the diagram parser.
+
+Dependency build scripts require an explicit decision. If an install
+reports a new script, inspect it and check whether the package works
+without it. Deny unnecessary scripts in `allowBuilds`. For a required
+script, review and approve only the exact package version.
 
 ## Content layout
 
-- `src/app/articles/*` - published articles
+- `src/content/articles/*/page.mdx` - articles, including development-only drafts
 - `src/app/projects/page.tsx` - projects
 - `src/app/about/page.tsx` - about
 - `src/app/tech/page.tsx` - tech
-- `src/content/blog-drafts/*` - article drafts and series planning
