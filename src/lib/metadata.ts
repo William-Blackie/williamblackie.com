@@ -182,10 +182,6 @@ export const rootMetadata: Metadata = {
         title: siteTitle,
         description: shortSiteDescription,
     },
-    icons: {
-        icon: [{ url: '/favicon.ico' }, { url: '/icon.jpg' }],
-        apple: '/apple-icon.jpg',
-    },
     alternates: {
         canonical: absoluteUrl('/'),
     },

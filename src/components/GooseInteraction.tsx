@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 
 export function GooseInteraction() {
     const [isHonking, setIsHonking] = useState(false)
@@ -14,42 +13,26 @@ export function GooseInteraction() {
 
     return (
         <div className="relative flex items-center justify-center">
-            <AnimatePresence>
+            <div
+                role="status"
+                className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2"
+            >
                 {isHonking && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.5 }}
-                        animate={{ opacity: 1, y: -25, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.5 }}
-                        className="absolute -top-8 left-1/2 -translate-x-1/2 pointer-events-none"
-                        role="status"
-                        aria-live="polite"
-                    >
-                        <div className="bg-ctp-surface0 text-ctp-text px-2 py-1 rounded-lg text-xs font-bold border border-ctp-surface1 shadow-sm whitespace-nowrap">
-                            HONK!
-                        </div>
-                        <div className="w-2 h-2 bg-ctp-surface0 border-r border-b border-ctp-surface1 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2" />
-                    </motion.div>
+                    <div className="goose-honk bg-ctp-surface0 text-ctp-text border-ctp-surface1 rounded-lg border px-2 py-1 text-xs font-bold whitespace-nowrap shadow-sm">
+                        HONK!
+                        <div className="bg-ctp-surface0 border-ctp-surface1 absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-r border-b" />
+                    </div>
                 )}
-            </AnimatePresence>
-
-            <motion.button
+            </div>
+            <button
                 type="button"
                 onClick={honk}
-                whileHover={{
-                    y: [0, -2, 0, -2, 0],
-                    rotate: [0, -5, 5, -5, 0],
-                }}
-                transition={{
-                    duration: 0.5,
-                    repeat: Infinity,
-                    repeatType: 'mirror',
-                }}
-                className="text-2xl cursor-pointer select-none opacity-40 hover:opacity-100 transition-opacity grayscale hover:grayscale-0"
+                className="goose cursor-pointer text-2xl opacity-40 grayscale transition-opacity select-none hover:opacity-100 hover:grayscale-0"
                 aria-label="Developerfy goose. Click for a honk."
                 title="Developerfy Goose"
             >
                 <span aria-hidden="true">🪿</span>
-            </motion.button>
+            </button>
         </div>
     )
 }

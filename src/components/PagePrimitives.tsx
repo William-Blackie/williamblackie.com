@@ -1,7 +1,4 @@
-'use client'
-
 import clsx from 'clsx'
-import { motion } from 'framer-motion'
 import Link from 'next/link'
 import type { Route } from 'next'
 
@@ -59,26 +56,17 @@ export function SurfaceCard({
     variant?: 'default' | 'ghost'
 }): React.ReactElement {
     const isLink = typeof href !== 'undefined'
-    const Component = interactive ? motion.div : (as ?? 'div')
+    const Component = as ?? 'div'
 
     const card = (
         <Component
-            {...(interactive ?
-                {
-                    whileHover: { y: -4 },
-                    transition: {
-                        type: 'spring' as const,
-                        stiffness: 300,
-                        damping: 20,
-                    },
-                }
-            :   {})}
             className={clsx(
                 'relative rounded-2xl transition-colors duration-300',
                 variant === 'default' && 'theme-panel',
                 variant === 'ghost' &&
                     'border border-transparent bg-transparent',
-                interactive && 'theme-panel-interactive will-change-transform',
+                interactive &&
+                    'theme-panel-interactive motion-safe:hover:-translate-y-1',
                 className,
             )}
         >

@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import { clsx } from 'clsx'
 import { SurfaceCard } from '@/components/PagePrimitives'
 
@@ -85,10 +84,9 @@ export function TableOfContents({
     const headingLinks = (
         <div className="relative mt-4">
             <div className="absolute left-0 top-0 h-full w-0.5 bg-ctp-surface0">
-                <motion.div
-                    className="absolute left-0 w-0.5 bg-ctp-blue dark:bg-ctp-pink"
-                    animate={{ top: sliderTop, height: '24px' }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                <div
+                    className="bg-ctp-blue dark:bg-ctp-pink absolute left-0 top-0 h-6 w-0.5 motion-safe:transition-transform"
+                    style={{ transform: `translateY(${sliderTop}px)` }}
                 />
             </div>
             <ol ref={listRef} className="ml-4 space-y-3 text-sm">

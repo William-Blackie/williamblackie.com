@@ -3,11 +3,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { Route } from 'next'
-import { useState } from 'react'
+import { useRef } from 'react'
 import { useTheme } from 'next-themes'
 import clsx from 'clsx'
-import { motion, AnimatePresence } from 'framer-motion'
-
 import { usePathname } from 'next/navigation'
 
 import { Container } from '@/components/Container'
@@ -20,112 +18,64 @@ import {
 } from '@/components/GeneralIcons'
 import { useHeaderScroll, useMounted } from '@/hooks/useHeaderScroll'
 
-function MobileNavItem({
-    href,
-    children,
-    onClick,
-}: {
-    href: Route
-    children: React.ReactNode
-    onClick: () => void
-}): React.ReactElement {
-    return (
-        <li>
-            <Link
-                href={href}
-                className="theme-focus hover:text-ctp-blue dark:hover:text-ctp-pink block rounded-md py-2 transition-colors duration-300"
-                onClick={onClick}
-            >
-                {children}
-            </Link>
-        </li>
-    )
-}
+const links = [
+    { href: '/about', label: 'About' },
+    { href: '/projects', label: 'Projects' },
+    { href: '/articles', label: 'Blog' },
+    { href: '/tech', label: 'Tech' },
+] as const
 
-function MobileNavigation(
-    props: React.ComponentPropsWithoutRef<'div'>,
-): React.ReactElement {
-    const [isOpen, setIsOpen] = useState(false)
+function MobileNavigation() {
+    const menu = useRef<HTMLDialogElement>(null)
 
     return (
-        <div {...props}>
+        <div className="pointer-events-auto md:hidden">
             <button
                 type="button"
-                aria-expanded={isOpen}
+                aria-haspopup="dialog"
                 aria-controls="mobile-navigation"
                 className="theme-focus theme-float group text-ctp-text hover:border-ctp-blue/40 dark:hover:border-ctp-pink/40 flex items-center rounded-full px-4 py-2 text-sm font-medium"
-                onClick={() => setIsOpen(true)}
+                onClick={() => menu.current?.showModal()}
             >
                 Menu
                 <ChevronDownIcon className="stroke-ctp-subtext1 group-hover:stroke-ctp-blue dark:group-hover:stroke-ctp-pink ml-3 h-auto w-2" />
             </button>
-            <AnimatePresence>
-                {isOpen && (
-                    <>
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="bg-ctp-crust/40 dark:bg-ctp-crust/75 fixed inset-0 z-50 backdrop-blur-sm"
-                            onClick={() => setIsOpen(false)}
-                        />
-                        <motion.div
-                            id="mobile-navigation"
-                            initial={{ opacity: 0, scale: 0.95, y: -20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: -20 }}
-                            transition={{
-                                type: 'spring' as const,
-                                stiffness: 350,
-                                damping: 25,
-                            }}
-                            className="theme-panel fixed inset-x-4 top-8 z-50 origin-top rounded-3xl p-8"
-                        >
-                            <div className="flex flex-row-reverse items-center justify-between">
-                                <button
-                                    type="button"
-                                    aria-label="Close menu"
-                                    className="theme-focus -m-1 rounded-md p-1"
-                                    onClick={() => setIsOpen(false)}
+            <dialog
+                ref={menu}
+                id="mobile-navigation"
+                aria-label="Navigation"
+                closedby="any"
+                className="theme-panel backdrop:bg-ctp-crust/40 dark:backdrop:bg-ctp-crust/75 fixed inset-x-4 top-8 mx-auto mt-0 w-[calc(100%-2rem)] rounded-3xl p-8 backdrop:backdrop-blur-sm"
+            >
+                <div className="flex flex-row-reverse items-center justify-between">
+                    <button
+                        type="button"
+                        aria-label="Close menu"
+                        className="theme-focus -m-1 rounded-md p-1"
+                        onClick={() => menu.current?.close()}
+                    >
+                        <CloseIcon className="text-ctp-subtext1 h-6 w-6" />
+                    </button>
+                    <span className="text-ctp-subtext1 text-sm font-medium">
+                        Navigation
+                    </span>
+                </div>
+                <nav className="mt-6">
+                    <ul className="divide-ctp-surface0 text-ctp-text -my-2 divide-y text-base">
+                        {links.map(({ href, label }) => (
+                            <li key={href}>
+                                <Link
+                                    href={href}
+                                    className="theme-focus hover:text-ctp-blue dark:hover:text-ctp-pink block rounded-md py-2 transition-colors duration-300"
+                                    onClick={() => menu.current?.close()}
                                 >
-                                    <CloseIcon className="text-ctp-subtext1 h-6 w-6" />
-                                </button>
-                                <h2 className="text-ctp-subtext1 text-sm font-medium">
-                                    Navigation
-                                </h2>
-                            </div>
-                            <nav className="mt-6">
-                                <ul className="divide-ctp-surface0 text-ctp-text -my-2 divide-y text-base">
-                                    <MobileNavItem
-                                        href="/about"
-                                        onClick={() => setIsOpen(false)}
-                                    >
-                                        About
-                                    </MobileNavItem>
-                                    <MobileNavItem
-                                        href="/projects"
-                                        onClick={() => setIsOpen(false)}
-                                    >
-                                        Projects
-                                    </MobileNavItem>
-                                    <MobileNavItem
-                                        href="/articles"
-                                        onClick={() => setIsOpen(false)}
-                                    >
-                                        Blog
-                                    </MobileNavItem>
-                                    <MobileNavItem
-                                        href="/tech"
-                                        onClick={() => setIsOpen(false)}
-                                    >
-                                        Tech
-                                    </MobileNavItem>
-                                </ul>
-                            </nav>
-                        </motion.div>
-                    </>
-                )}
-            </AnimatePresence>
+                                    {label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            </dialog>
         </div>
     )
 }
@@ -154,15 +104,9 @@ function NavItem({
             >
                 <span className="relative z-10 block">{children}</span>
                 {isActive && (
-                    <motion.span
-                        layoutId="active-nav-item"
+                    <span
                         aria-hidden="true"
                         className="from-ctp-blue/0 via-ctp-blue/45 to-ctp-blue/0 dark:from-ctp-pink/0 dark:via-ctp-pink/40 dark:to-ctp-pink/0 absolute inset-x-1 -bottom-px h-px bg-linear-to-r"
-                        transition={{
-                            type: 'spring',
-                            stiffness: 380,
-                            damping: 30,
-                        }}
                     />
                 )}
             </Link>
@@ -176,10 +120,11 @@ function DesktopNavigation(
     return (
         <nav {...props}>
             <ul className="theme-float text-ctp-text flex rounded-full px-3 text-sm font-medium">
-                <NavItem href="/about">About</NavItem>
-                <NavItem href="/projects">Projects</NavItem>
-                <NavItem href="/articles">Blog</NavItem>
-                <NavItem href="/tech">Tech</NavItem>
+                {links.map(({ href, label }) => (
+                    <NavItem key={href} href={href}>
+                        {label}
+                    </NavItem>
+                ))}
             </ul>
         </nav>
     )
@@ -198,10 +143,7 @@ function ThemeToggle(): React.ReactElement {
     const nextLabel = isLight ? 'Mocha (dark)' : 'Latte (light)'
 
     return (
-        <motion.button
-            whileHover={{ scale: 1.1, rotate: 15 }}
-            whileTap={{ scale: 0.9, rotate: -15 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+        <button
             type="button"
             aria-label={
                 mounted ?
@@ -209,7 +151,7 @@ function ThemeToggle(): React.ReactElement {
                 :   'Toggle theme'
             }
             title={mounted ? `Catppuccin ${label}` : undefined}
-            className="theme-focus theme-float group hover:border-ctp-blue/50 dark:hover:border-ctp-pink/50 flex h-10 w-10 items-center justify-center rounded-full transition-all hover:cursor-pointer"
+            className="theme-focus theme-float group hover:border-ctp-blue/50 dark:hover:border-ctp-pink/50 flex h-10 w-10 items-center justify-center rounded-full transition hover:cursor-pointer motion-safe:hover:scale-110 motion-safe:hover:rotate-15 motion-safe:active:scale-90 motion-safe:active:-rotate-15"
             onClick={toggleTheme}
         >
             {mounted ?
@@ -219,7 +161,7 @@ function ThemeToggle(): React.ReactElement {
 
             :   <SunIcon className="fill-ctp-yellow stroke-ctp-subtext1 h-6 w-6" />
             }
-        </motion.button>
+        </button>
     )
 }
 
@@ -248,6 +190,7 @@ function Avatar({
     return (
         <Link
             href="/"
+            prefetch={false}
             aria-label="Home"
             className={clsx(
                 className,
@@ -255,24 +198,17 @@ function Avatar({
             )}
             {...props}
         >
-            <motion.div
-                whileHover={{
-                    rotate: [0, -10, 10, -10, 0],
-                    y: [0, -2, 0, -2, 0],
-                }}
-                transition={{ duration: 0.5 }}
-            >
-                <Image
-                    src={avatarImage}
-                    alt=""
-                    loading="eager"
-                    sizes={large ? '4rem' : '2.25rem'}
-                    className={clsx(
-                        'bg-ctp-surface0 rounded-full object-cover',
-                        large ? 'h-16 w-16' : 'h-9 w-9',
-                    )}
-                />
-            </motion.div>
+            <Image
+                src={avatarImage}
+                alt=""
+                loading="eager"
+                fetchPriority="low"
+                sizes={large ? '(min-width: 768px) 4rem, 2.25rem' : '2.25rem'}
+                className={clsx(
+                    'avatar-image bg-ctp-surface0 rounded-full object-cover',
+                    large ? 'h-16 w-16' : 'h-9 w-9',
+                )}
+            />
         </Link>
     )
 }
@@ -356,7 +292,7 @@ export function Header(): React.ReactElement {
                                 </AvatarContainer>
                             </div>
                             <div className="flex flex-1 justify-end md:justify-center">
-                                <MobileNavigation className="pointer-events-auto md:hidden" />
+                                <MobileNavigation />
                                 <DesktopNavigation className="pointer-events-auto hidden md:block" />
                             </div>
                             <div className="flex justify-end md:flex-1">

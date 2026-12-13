@@ -1,7 +1,3 @@
-'use client'
-
-import { motion } from 'framer-motion'
-
 export function SocialLink({
     className,
     srLabel,
@@ -19,26 +15,17 @@ export function SocialLink({
         href.startsWith('http://') || href.startsWith('https://')
 
     return (
-        <motion.div
-            className={className}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{
-                type: 'spring' as const,
-                stiffness: 400,
-                damping: 20,
-            }}
-        >
+        <li className={className}>
             <a
                 href={href}
                 rel={isExternalLink ? 'noopener noreferrer' : undefined}
                 target={isExternalLink ? '_blank' : undefined}
-                className="theme-focus group text-ctp-text hover:text-ctp-blue dark:hover:text-ctp-pink flex rounded-md text-sm font-medium transition"
+                className="theme-focus group text-ctp-text hover:text-ctp-blue dark:hover:text-ctp-pink flex rounded-md text-sm font-medium transition motion-safe:hover:scale-110 motion-safe:active:scale-95"
             >
                 <Icon className="fill-ctp-subtext1 group-hover:fill-ctp-blue dark:group-hover:fill-ctp-pink h-6 w-6 flex-none transition" />
                 {children && <span className="ml-4">{children}</span>}
                 {srLabel && <span className="sr-only">{srLabel}</span>}
             </a>
-        </motion.div>
+        </li>
     )
 }

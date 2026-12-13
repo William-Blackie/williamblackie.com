@@ -1,7 +1,6 @@
-import { type Metadata } from 'next'
 import { JsonLd } from '@/components/JsonLd'
-import { createPageMetadata, createPageSchema } from '@/lib/metadata'
-import { personSchemaId } from '@/lib/site'
+import { createPageSchema } from '@/lib/metadata'
+import { personSchemaId, siteTitle, shortSiteDescription } from '@/lib/site'
 import { HomeContent } from '@/components/HomeContent'
 
 export default function Home(): React.ReactElement {
@@ -10,9 +9,8 @@ export default function Home(): React.ReactElement {
             <JsonLd
                 id="home-page-schema"
                 data={createPageSchema({
-                    title: 'Home',
-                    description:
-                        'William Blackie, a full-stack engineer based in Bristol and London.',
+                    title: siteTitle,
+                    description: shortSiteDescription,
                     path: '/',
                     type: 'ProfilePage',
                     mainEntity: {
@@ -24,10 +22,3 @@ export default function Home(): React.ReactElement {
         </>
     )
 }
-
-export const metadata: Metadata = createPageMetadata({
-    title: 'Home',
-    description:
-        'William Blackie, a full-stack engineer based in Bristol and London.',
-    path: '/',
-})
