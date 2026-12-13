@@ -49,7 +49,7 @@
     },
     "devDependencies": {
         "@catppuccin/tailwindcss": "1.0.0",
-        "@mdx-js/typescript-plugin": "0.1.3",
+        "@mdx-js/typescript-plugin": "0.1.4",
         "@next/mdx": "16.5.1",
         "@tailwindcss/postcss": "4.3.3",
         "@tailwindcss/typography": "0.5.20",
