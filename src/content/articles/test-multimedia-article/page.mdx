@@ -1,179 +1,79 @@
-import { ArticleLayout } from '@/components/ArticleLayout'
-import { createArticleMetadata } from '@/lib/metadata'
-import Image from 'next/image'
 import cliPipelineImg from '@/static/imgs/photos/cli_pipeline_diagram.png'
 import devDeskHeroImg from '@/static/imgs/photos/dev_desk_hero.png'
 
 export const article = {
-    title: 'Django: Creating a High-Performance Command Line Telemetry Pipeline',
+    title: 'MDX test page',
     description:
-        'A technical deep dive into designing low-latency developer tools, optimizing async compiler task orchestration, and rendering double-buffered terminal UI output.',
-    author: 'William Blackie',
+        'I use this page to check the blog on mobile and desktop, in both light and dark mode.',
     date: '2026-05-25',
-    path: '/articles/test-multimedia-article',
-    tags: ['DX', 'Aesthetics', 'CLI', 'Workspace'],
+    tags: ['MDX', 'Testing'],
     is_draft: true,
 }
 
-export const metadata = createArticleMetadata({
-    title: article.title,
-    description: article.description,
-    path: article.path,
-    datePublished: article.date,
-    tags: article.tags,
-})
+## Tables and images
 
-<ArticleLayout article={article}>
+| Element   | What to check                                         |
+| :-------- | :---------------------------------------------------- |
+| **Table** | Long cells wrap without pushing the page sideways.    |
+| **Image** | The caption stays with the image as the page narrows. |
+| **Code**  | Long lines scroll inside the block.                   |
 
-Building high-performance command line tools often requires decoupling slow background compiler execution from console rendering. By default, blocking pipelines can cause severe UI stutter and command latency.
-
-In this post, we'll look at the execution differences between legacy execution flows and asynchronous double-buffered terminal rendering systems.
-
-## The Pipeline Architecture
-
-A modern CLI tool requires a solid architecture that routes user events, invokes compiler engines, and renders gorgeous console feedback.
-
-Below is a structured breakdown comparing legacy execution styles with the modern event-driven model:
-
-| Phase         | Legacy Pipeline      | Modern Async Pipeline      | Performance Gain |
-| :------------ | :------------------- | :------------------------- | :--------------- |
-| **Parsing**   | Synchronous Blocking | Non-blocking AST Streaming | ~2.5x speedup    |
-| **Codegen**   | Write-to-disk        | Memory-mapped IPC          | ~10x speedup     |
-| **Rendering** | Standard TTY prints  | Double-buffered Canvas API | Zero flicker     |
-
-### System Architecture Diagram
-
-We can visualize this telemetry and compilation pipeline lifecycle below. It handles task scheduling, asynchronous subagents, and direct standard streams.
-
-<div className="my-8 overflow-hidden rounded-xl border border-ctp-surface1/60 shadow-lg">
+<figure>
     <Image
         src={cliPipelineImg}
-        alt="CLI Pipeline Architecture Diagram showing non-blocking task streams and double-buffered rendering"
+        alt="Diagram of the CLI build pipeline"
         placeholder="blur"
-        className="w-100 object-cover"
     />
-    <div className="bg-ctp-mantle/50 px-4 py-2 text-xs text-ctp-subtext0 border-t border-ctp-surface1/40">
-        Figure 1: Complete end-to-end telemetry and background compiler pipeline
-        execution graph.
-    </div>
-</div>
+    <figcaption>The build pipeline.</figcaption>
+</figure>
 
-## High-Performance Task Orchestration
+### Desk setup
 
-To manage asynchronous task states without polling, we can implement a reactive event coordinator. In Node.js or TypeScript-based CLI tools, this is done by extending standard events.
-
-### The TypeScript Coordinator
-
-```typescript
-import { EventEmitter } from 'events'
-
-interface Task {
-    id: string
-    command: string
-    status: 'idle' | 'running' | 'completed' | 'failed'
-}
-
-export class TaskCoordinator extends EventEmitter {
-    private activeTasks = new Map<string, Task>()
-
-    constructor(private maxConcurrency = 4) {
-        super()
-    }
-
-    public async schedule(task: Task): Promise<void> {
-        if (this.activeTasks.size >= this.maxConcurrency) {
-            this.emit('queued', task.id)
-            return
-        }
-
-        this.activeTasks.set(task.id, { ...task, status: 'running' })
-        this.emit('started', task.id)
-
-        try {
-            await this.execute(task)
-            this.emit('completed', task.id)
-        } catch (error) {
-            this.emit('failed', task.id, error)
-        } finally {
-            this.activeTasks.delete(task.id)
-        }
-    }
-
-    private async execute(task: Task): Promise<void> {
-        return new Promise((resolve) => setTimeout(resolve, 1500))
-    }
-}
-```
-
-This class utilizes standard `EventEmitter` patterns to decouple asynchronous execution from UI rendering loops.
-
-## The Developer Desk Setup
-
-Physical ergonomics are just as critical as virtual ones. A clean, inspiring environment drastically reduces cognitive load and boosts long-term productivity.
-
-> "A premium workspace is not about premium price points; it is about functional ergonomics, intentional cable routing, and harmonious lighting."
-
-Here is our target layout for a high-fidelity workspace:
-
-<div className="my-8 overflow-hidden rounded-xl border border-ctp-surface1/60 shadow-lg">
+<figure>
     <Image
         src={devDeskHeroImg}
-        alt="High-fidelity developer desk workspace setup with dual monitor layout, mechanical keyboard, and dynamic ambient HSL lighting"
+        alt="Desk with two monitors and a mechanical keyboard"
         placeholder="blur"
-        className="w-100 object-cover"
     />
-    <div className="bg-ctp-mantle/50 px-4 py-2 text-xs text-ctp-subtext0 border-t border-ctp-surface1/40">
-        Figure 2: Optimal workstation layout utilizing warm diffuse lighting and
-        modular custom keyboard.
-    </div>
-</div>
+    <figcaption>A two-monitor setup.</figcaption>
+</figure>
 
-### Essential Components of a Premium Station
+## Code blocks
 
-1. **Ergonomic Seating & Surfaces**
-    - Active posture task chair.
-    - Dual-motor sit-stand solid wood desk.
-2. **Peripherals & Inputs**
-    - Custom 75% mechanical keyboard with silent tactile switches.
-    - High-polling rate ergonomic pointing device.
-3. **Lighting & Acoustics**
-    - 95+ CRI monitor lightbar to prevent screen glare.
-    - Acoustic panels to eliminate high-frequency room resonance.
+> Try copying both snippets after switching themes.
 
-## Video Walkthrough: Desk Assembly & Cable Routing
+1. Check the language label.
+2. Copy the code.
+    - The indentation should stay intact.
+    - The label should stay out of the clipboard.
 
-Here is the full assembly and modular cable routing guide:
+```typescript
+import { EventEmitter } from 'node:events'
 
-<div className="my-8 aspect-video overflow-hidden rounded-xl border border-ctp-surface1/60 shadow-lg bg-ctp-mantle">
-    <iframe
-        className="w-full h-full"
-        src="https://www.youtube.com/embed/dQw4w9WgXcQ"
-        title="Premium Cable Management Guide"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-    ></iframe>
-</div>
-
-## Database Telemetry Layer
-
-When monitoring compiler metrics, standardizing the database telemetry queries helps aggregate compile times rapidly. We can fetch averages efficiently using SQL:
+const tasks = new EventEmitter()
+tasks.on('completed', (name: string) => {
+    console.log(`Finished ${name}`)
+})
+tasks.emit('completed', 'build')
+```
 
 ```sql
 SELECT
-  stage_name,
-  COUNT(*) as execution_count,
-  ROUND(AVG(duration_ms), 2) as avg_duration_ms,
-  PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms) as p95_duration_ms
+    stage_name,
+    COUNT(*) AS runs,
+    PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95_duration_ms
 FROM build_telemetry
 WHERE created_at >= NOW() - INTERVAL '7 days'
 GROUP BY stage_name
-ORDER BY avg_duration_ms DESC;
+ORDER BY p95_duration_ms DESC;
 ```
 
-To ensure this query remains fast, you should define a composite index on `(stage_name, created_at)` as well as an index on `(duration_ms)`.
+## Video
 
-## Summary
-
-Decoupling slow execution states, double-buffering your console render, and indexing your database telemetry are quick wins for CLI tool performance. They ensure low-latency output while compiling code.
-
-</ArticleLayout>
+<iframe
+    className="aspect-video w-full rounded-xl"
+    src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"
+    title="Rick Astley – Never Gonna Give You Up"
+    loading="lazy"
+    allowFullScreen
+/>

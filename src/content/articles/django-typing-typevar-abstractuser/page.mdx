@@ -1,254 +1,92 @@
-import { ArticleLayout } from '@/components/ArticleLayout'
-import { createArticleMetadata } from '@/lib/metadata'
-
 export const article = {
-    title: 'Django: Type-Safe Reusable Components with TypeVar and AbstractUser',
+    title: 'Keeping the user type in a Django helper',
     description:
-        'A deep dive into writing fully type-safe, decoupled Django helper functions, decorators, and querysets by utilizing Python type variables (TypeVar) bound to AbstractUser.',
-    author: 'William Blackie',
+        'How I use TypeVar to keep the fields on a custom user model when I pass it through a shared helper.',
     date: '2026-06-21',
-    path: '/articles/django-typing-typevar-abstractuser',
-    tags: ['Django', 'Python', 'Type Hints', 'mypy', 'DX'],
+    tags: ['Django', 'Python', 'mypy'],
     is_draft: true,
 }
 
-export const metadata = createArticleMetadata({
-    title: article.title,
-    description: article.description,
-    path: article.path,
-    datePublished: article.date,
-    tags: article.tags,
-})
-
-<ArticleLayout article={article}>
-
-One of Django's most powerful features is the ability to swap out the default user model for a custom one via `AUTH_USER_MODEL`. It allows you to add custom fields like `tenant_id`, `stripe_customer_id`, or `phone_number` right onto your user object.
-
-However, once you introduce static type checking via `mypy` or `pyright` (typically using the excellent [django-stubs](https://github.com/typeddjango/django-stubs) package), custom user models become a major source of friction—especially when writing reusable libraries, shared utility functions, or base class-based views.
-
-If you type hint parameters or return values as Django's base `AbstractUser`, developers using your utilities are forced to pollute their codebases with `cast(CustomUser, request.user)` to access custom fields. But if you hardcode your concrete `CustomUser` in your utilities, your code becomes coupled to that specific project and is no longer reusable.
-
-The clean solution to this problem is using a Python `TypeVar` bound to `AbstractUser` (or `AbstractBaseUser`). Let's explore why and how to use this pattern.
-
----
-
-## The Problem: Hardcoding vs. Base Class Typing
-
-Suppose you are writing a helper function that logs some action and returns the user:
+Say I've added a `tenant_id` to my user model. I can access `user.tenant_id`
+quite happily until I pass the user through something like this.
 
 ```python
 from django.contrib.auth.models import AbstractUser
 
-def assign_tier_limits(user: AbstractUser) -> AbstractUser:
-    # Set standard tier limits
-    user.is_staff = True
-    user.save()
+
+def update_email(user: AbstractUser, email: str) -> AbstractUser:
+    user.email = email
+    user.save(update_fields=["email"])
     return user
 ```
 
-If a developer in a concrete project has a `CustomUser` with a custom field `tier_name`:
+It's the same user. I've just told mypy that all it can rely on getting
+back is an `AbstractUser`, which doesn't have a `tenant_id`.
 
-```python
-# In a view:
-user = assign_tier_limits(request.user)
-print(user.tier_name)  # ❌ Type Checker Error: "AbstractUser" has no attribute "tier_name"
-```
+If this only lives in one project, I'd use the project's `User` model
+in the type hints and leave it there.
 
-The type checker only knows that `assign_tier_limits` returns an `AbstractUser`. It has no way of knowing that the returned object is actually the exact same subclass that was passed in.
+## Sharing the helper
 
-To fix this, the developer would have to type-cast the return value:
-
-```python
-from typing import cast
-from my_app.models import CustomUser
-
-user = cast(CustomUser, assign_tier_limits(request.user))
-print(user.tier_name)  # ✅ Works, but verbose and error-prone
-```
-
----
-
-## The Solution: A Bounded `TypeVar`
-
-A `TypeVar` allows you to declare a generic placeholder type that is determined dynamically at the call site. By bounding it to `AbstractUser`, you tell the type checker that the parameter must be a subclass of `AbstractUser`, while preserving its precise type.
-
-### Traditional Syntax (Python < 3.12)
+For a reusable app I use a bounded `TypeVar`. The important bit is using
+the same type for the argument and the return value.
 
 ```python
 from typing import TypeVar
+
 from django.contrib.auth.models import AbstractUser
 
-# UserT can be AbstractUser or any of its subclasses
 UserT = TypeVar("UserT", bound=AbstractUser)
 
-def assign_tier_limits(user: UserT) -> UserT:
-    user.is_staff = True
-    user.save()
+
+def update_email(user: UserT, email: str) -> UserT:
+    user.email = email
+    user.save(update_fields=["email"])
     return user
 ```
 
-### Modern Syntax (Python 3.12+ / PEP 695)
-
-In Python 3.12 and later, you can define the type parameter directly in the function signature:
+Now I can check what [mypy and django-stubs](https://github.com/typeddjango/django-stubs)
+make of it in the project using the app.
 
 ```python
-from django.contrib.auth.models import AbstractUser
+from my_app.models import User
 
-def assign_tier_limits[UserT: AbstractUser](user: UserT) -> UserT:
-    user.is_staff = True
-    user.save()
+user = User.objects.get(pk=1)
+updated = update_email(user, "will@example.com")
+reveal_type(updated)  # my_app.models.User
+print(updated.tenant_id)
+```
+
+From Python 3.12 onwards I can drop the separate `TypeVar` and put the
+bound in the function signature.
+
+```python
+def update_email[UserT: AbstractUser](user: UserT, email: str) -> UserT:
+    user.email = email
+    user.save(update_fields=["email"])
     return user
 ```
 
-Now, when a developer passes `CustomUser` into `assign_tier_limits`, the type checker infers that `UserT` is `CustomUser`, and knows that the return value is also `CustomUser`. No type casting required!
+## Picking the bound
 
----
+I've used `AbstractUser` here because the helper writes to `email`.
+If all I needed was `set_password()`, I'd use `AbstractBaseUser` so
+the helper would also work with models that inherit from it directly.
 
-## Choosing the Right Bound: `AbstractUser` vs. `AbstractBaseUser`
-
-When writing generic user utilities, you have to decide whether to bind your `TypeVar` to `AbstractUser` or `AbstractBaseUser`:
-
-| Bounded Model          | Best For                              | Pros & Cons                                                                                                                                                                                                         |
-| :--------------------- | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`AbstractBaseUser`** | PyPI Packages & Maximum Reusability   | Supports projects that bypass `AbstractUser` completely to avoid default fields (like `first_name` and `last_name`). However, you cannot access fields like `is_staff` or `username` inside your utility functions. |
-| **`AbstractUser`**     | Internal Shared Libraries & Monorepos | Safely assumes standard Django authentication fields (like `username`, `email`, `is_staff`, `is_superuser`) are present, but will fail if a consumer project subclasses `AbstractBaseUser` directly.                |
-
----
-
-## Practical Scenario 1: Generic HTTP Requests
-
-By default, `django-stubs` type-hints `request.user` as `Union[AbstractBaseUser, AnonymousUser]`. If you have views protected by authentication (e.g., using `@login_required`), you know that `request.user` is both authenticated and conforms to your custom model.
-
-In a reusable app, you can declare a generic request class to represent an authenticated request:
+For a project-specific field I can be more precise. This helper only
+reads `tenant_id`, so a small protocol is enough.
 
 ```python
-from typing import Generic, TypeVar
-from django.http import HttpRequest
-from django.contrib.auth.models import AbstractUser
+from typing import Protocol
 
-UserT = TypeVar("UserT", bound=AbstractUser)
 
-class AuthenticatedRequest(HttpRequest, Generic[UserT]):
-    user: UserT
-```
-
-You can then write view helpers or decorators that leverage this generic request:
-
-```python
-def check_user_profile(request: AuthenticatedRequest[UserT]) -> str:
-    # The type checker knows request.user is at least an AbstractUser,
-    # so we can safely access standard attributes:
-    return f"User {request.user.username} (ID: {request.user.pk})"
-```
-
-When a developer uses this in a concrete project:
-
-```python
-from my_app.models import CustomUser
-
-# The type checker knows request.user is a CustomUser
-def my_view(request: AuthenticatedRequest[CustomUser]):
-    name = check_user_profile(request)
-    # They can still access custom fields on request.user here:
-    print(request.user.custom_field)
-```
-
----
-
-## Practical Scenario 2: Type-Safe View Decorators
-
-Decorators are notoriously difficult to type hint in Django. If you write a decorator that expects a request containing an authenticated user, generics allow you to preserve the user's specific type throughout the view signature:
-
-```python
-from typing import Any, Callable, TypeVar, cast
-from django.http import HttpRequest, HttpResponse
-from django.contrib.auth.models import AbstractUser
-
-UserT = TypeVar("UserT", bound=AbstractUser)
-
-def premium_member_required(
-    view_func: Callable[[AuthenticatedRequest[UserT]], HttpResponse]
-) -> Callable[[HttpRequest], HttpResponse]:
-    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        if not request.user.is_authenticated:
-            return HttpResponse("Unauthorized", status=401)
-
-        # Check a custom field dynamically (using getattr since it's generic)
-        if not getattr(request.user, "is_premium", False):
-            return HttpResponse("Premium Subscription Required", status=403)
-
-        # Safe cast inside the decorator wrapper to satisfy view annotations
-        auth_req = cast(AuthenticatedRequest[UserT], request)
-        return view_func(auth_req, *args, **kwargs)
-    return wrapper
-```
-
-With this decorator, calling views can cleanly annotate their request parameter as `AuthenticatedRequest[CustomUser]`, and the type checker will guarantee that only authenticated premium users are passed, keeping autocompletion intact.
-
----
-
-## Practical Scenario 3: Generic QuerySets and Managers
-
-When building shared modules or custom base models, you might want to write reusable QuerySets that filter or modify user collections. Bounding `TypeVar` is the perfect way to maintain chains of typed QuerySets:
-
-```python
-from typing import Generic, TypeVar
-from django.db import models
-from django.contrib.auth.models import AbstractUser
-
-UserT = TypeVar("UserT", bound=AbstractUser)
-
-class ActiveUserQuerySet(models.QuerySet[UserT], Generic[UserT]):
-    def active(self) -> "ActiveUserQuerySet[UserT]":
-        return self.filter(is_active=True)
-
-    def by_domain(self, domain: str) -> "ActiveUserQuerySet[UserT]":
-        return self.filter(email__endswith=f"@{domain}")
-```
-
-When subclassing or instantiating this for a concrete model, the generic type propagates, keeping all subsequent query methods strongly typed to the target model.
-
----
-
-## Practical Scenario 4: Bounding to a Protocol (Advanced)
-
-What if your reusable library needs to access a custom field that doesn't exist on `AbstractUser`? For example, a multi-tenant application that expects a user to have a `tenant_id` field.
-
-If you try to access `user.tenant_id` on a variable typed with `UserT = TypeVar("UserT", bound=AbstractUser)`, the type checker will complain inside your library because `AbstractUser` does not have a `tenant_id` attribute.
-
-You can solve this by defining a `Protocol` that describes the required shape:
-
-```python
-from typing import Protocol, TypeVar
-from django.contrib.auth.models import AbstractUser
-
-# Define the interface contract your utility expects
 class TenantUser(Protocol):
-    tenant_id: int
-    username: str
-    email: str
-    is_active: bool
+    @property
+    def tenant_id(self) -> int: ...
 
-# Bind the TypeVar to the Protocol instead of AbstractUser
-UserT = TypeVar("UserT", bound=TenantUser)
 
-def get_tenant_directory(user: UserT) -> str:
-    # Safe to access tenant_id because it is defined in the TenantUser Protocol!
-    return f"/tenants/{user.tenant_id}/{user.username}"
+def tenant_directory(user: TenantUser) -> str:
+    return f"/tenants/{user.tenant_id}"
 ```
 
-As long as the concrete user model in the main project defines these attributes, the type checker will accept it seamlessly without requiring any subclass relationship.
-
----
-
-## Summary
-
-Using `TypeVar` bound to `AbstractUser` is a best-practice pattern for Django typing. It yields significant advantages:
-
-- **Strong Decoupling**: Perfect for reusable apps, corporate packages, and internal shared libraries.
-- **Improved DX**: Callers of your library get full autocompletion and type-safety without needing `cast()` boilerplate.
-- **Strict Invariants**: Ensures that whatever subclass of `AbstractUser` goes in is the exact subclass that comes out.
-
-If you are using `django-stubs` and building modular Django architectures, standardizing on generic type variables for user models will make your codebase much cleaner and easier to maintain.
-
-</ArticleLayout>
+There's no need for a `TypeVar` here. I'm returning a string.

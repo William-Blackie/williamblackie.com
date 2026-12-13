@@ -1,120 +1,76 @@
-import fs from 'node:fs/promises'
+import { glob, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import glob from 'fast-glob'
+import { cache } from 'react'
 
 import { slugifyHeading } from '@/lib/headings'
+import { siteName } from '@/lib/site'
 
-interface Article {
+export const blog = {
+    title: 'Blog',
+    description: 'Notes on Django, Python, TypeScript and the tools I use.',
+    path: '/articles',
+}
+
+interface ArticleDetails {
     title: string
     description: string
-    author: string
     date: string
-    path?: string
-    tags?: Array<string>
+    tags?: string[]
     is_draft?: boolean
 }
 
-export interface ArticleWithSlug extends Article {
-    slug: string
-    path: string
-    readingTime: string
-    wordCount: number
-}
-
-export interface ArticleHeading {
+interface ArticleHeading {
     id: string
     level: 2 | 3
     title: string
 }
 
-export interface ArticleContentStats {
-    headings: Array<ArticleHeading>
-    readingTime: string
-    wordCount: number
-}
+const directory = path.join(process.cwd(), 'src/content/articles')
 
-async function importArticle(
-    articleFilename: string,
-): Promise<ArticleWithSlug> {
-    const { article } = (await import(
-        `../content/articles/${articleFilename}`
-    )) as {
-        default: React.ComponentType
-        article: Article
+async function loadArticle(filename: string) {
+    const slug = path.dirname(filename)
+    const { article, default: Content } = (await import(
+        `../content/articles/${slug}/page.mdx`
+    )) as { article: ArticleDetails; default: React.ComponentType }
+
+    const source = await readFile(path.join(directory, filename), 'utf8')
+    // The Markdown starts after the imports and the article export.
+    const body = source.match(
+        /^export const article = \{[\s\S]*?\};?\s*\n([\s\S]*)/m,
+    )?.[1]
+    if (body === undefined) {
+        throw new Error(`Missing article export in ${filename}`)
     }
 
-    const slug = articleFilename.replace(/(\/page)?\.mdx$/, '')
-    const source = await fs.readFile(
-        path.join(process.cwd(), 'src', 'content', 'articles', articleFilename),
-        'utf8',
-    )
-    const stats = getArticleContentStats(source)
-
+    const minutes = Math.max(1, Math.ceil(countReadableWords(body) / 225))
     return {
         ...article,
+        author: siteName,
         slug,
-        path: article.path ?? `/articles/${slug}`,
-        readingTime: stats.readingTime,
-        wordCount: stats.wordCount,
-    }
-}
-
-export async function getAllArticles(): Promise<ArticleWithSlug[]> {
-    const articleFilenames = await glob('*/page.mdx', {
-        cwd: './src/content/articles',
-    })
-
-    let articles = await Promise.all(articleFilenames.map(importArticle))
-
-    if (process.env.NODE_ENV != 'development') {
-        // hide our test-content in production
-        articles = articles.filter((article) => article.is_draft != true)
-    }
-    return articles.sort((a, z) => +new Date(z.date) - +new Date(a.date))
-}
-
-export async function getArticleSourceBySlug(slug: string): Promise<string> {
-    const articlePath = path.join(
-        process.cwd(),
-        'src',
-        'content',
-        'articles',
-        slug,
-        'page.mdx',
-    )
-
-    return fs.readFile(articlePath, 'utf8')
-}
-
-export async function getArticleContentStatsBySlug(
-    slug: string,
-): Promise<ArticleContentStats> {
-    return getArticleContentStats(await getArticleSourceBySlug(slug))
-}
-
-export function getArticleContentStats(source: string): ArticleContentStats {
-    const wordCount = countReadableWords(source)
-    const minutes = Math.max(1, Math.ceil(wordCount / 225))
-
-    return {
-        headings: extractArticleHeadings(source),
+        path: `/articles/${slug}` as const,
         readingTime: `${minutes} min read`,
-        wordCount,
+        headings: extractArticleHeadings(body),
+        body: body.trim(),
+        Content,
     }
 }
 
-function getArticleBody(source: string): string {
-    return (
-        source.match(
-            /<ArticleLayout[^>]*>\s*([\s\S]*?)\s*<\/ArticleLayout>/,
-        )?.[1] ?? source
-    )
-}
+export type Article = Awaited<ReturnType<typeof loadArticle>>
 
-function countReadableWords(source: string): number {
-    const articleBody = getArticleBody(source)
+export const getAllArticles = cache(async () => {
+    const files = await Array.fromAsync(glob('*/page.mdx', { cwd: directory }))
+    const articles = await Promise.all(files.map(loadArticle))
 
-    const text = articleBody
+    return articles
+        .filter(
+            (article) =>
+                process.env.NODE_ENV === 'development' || !article.is_draft,
+        )
+        .sort((a, b) => b.date.localeCompare(a.date))
+})
+
+function countReadableWords(body: string): number {
+    const text = body
         .replace(/```[\s\S]*?```/g, ' ')
         .replace(/<([A-Z][\w.]*)\b[\s\S]*?\/>/g, ' ')
         .replace(/<([A-Z][\w.]*)\b[\s\S]*?<\/\1>/g, ' ')
@@ -126,10 +82,7 @@ function countReadableWords(source: string): number {
 }
 
 function extractArticleHeadings(source: string): Array<ArticleHeading> {
-    const bodyWithoutCode = getArticleBody(source).replace(
-        /```[\s\S]*?```/g,
-        '',
-    )
+    const bodyWithoutCode = source.replace(/```[\s\S]*?```/g, '')
     const seenIds = new Map<string, number>()
 
     return [...bodyWithoutCode.matchAll(/^(##|###)\s+(.+)$/gm)].map((match) => {

@@ -1,82 +1,48 @@
-import { ArticleLayout } from '@/components/ArticleLayout'
-import { createArticleMetadata } from '@/lib/metadata'
-import { SurfaceCard } from '@/components/PagePrimitives'
 import { pipeline } from './excalidraw-data'
 
 export const article = {
-    title: "Django: Building an Adversarial AI to Shield Maintainers from 'Drive-By' PRs",
+    title: 'Turning PR history into a code review skill',
     description:
-        'How to turn years of hard-earned maintainer knowledge into an active, repository-specific adversarial review skill that pushes back against sub-optimal contributions before a human ever sees them.',
-    author: 'William Blackie',
+        'I used two years of Django pull requests to see which review comments I could catch before opening a PR.',
     date: '2026-04-19',
-    path: '/articles/turning-pr-history-into-a-code-review-skill',
-    tags: ['Code review', 'AI tooling', 'Developer workflow'],
+    tags: ['Django', 'Code review', 'AI tooling'],
     is_draft: true,
 }
 
-export const metadata = createArticleMetadata({
-    title: article.title,
-    description: article.description,
-    path: article.path,
-    datePublished: article.date,
-    tags: article.tags,
-})
+Have a look at this Django test. Can you spot why it fails on Oracle?
 
-<ArticleLayout article={article}>
+```python
+def test_in_lookup_in_filter_text_field(self):
+    self.assertSequenceEqual(
+        Season.objects.filter(
+            In(F("nulled_text_field"), [F("nulled_text_field"), "special_value"])
+        ),
+        [self.s2],
+    )
+```
 
-Most mature teams already have a repository-specific review style guide.
-It just lives in pull request history rather than in one document.
+[Here's the review on Django PR #20437](https://github.com/django/django/pull/20437#discussion_r2644244696).
+Mariusz pointed out that Django uses `NCLOB` for a `TextField` on Oracle.
+That breaks the `IN` lookup, and the test doesn't need a text field in
+the first place.
 
-In practice, reviewers repeat the same comments over and over. Wrap
-that docstring properly. Reuse the existing helper. Avoid the clever
-shortcut because it breaks signals. Keep this API shape consistent
-with the rest of the project. Those are not generic Python opinions.
-They are repository habits enforced by the people who actually merge
-code.
+The [rule generated from that review](https://github.com/William-Blackie/code-review-skill-creator/blob/main/references/database.md#L3-L30)
+uses a `CharField` instead. Here's the diff.
 
-I built a small project to test whether that history can be turned
-into something an AI assistant can use directly. It is called
-[code-review-skill-creator](https://github.com/William-Blackie/code-review-skill-creator),
-and it ships a generated review skill with `SKILL.md`, `AGENTS.md`,
-`CLAUDE.md`, `.cursorrules`, and split reference files.
+```diff
+- In(F("nulled_text_field"), [F("nulled_text_field"), "special_value"])
++ In(F("name"), [F("name"), "special_value"])
+```
 
-## The core idea
+That's the sort of thing I'd like to catch locally, before someone has
+to leave the same comment again.
 
-The interesting part is not “use an LLM to summarise comments”. That is
-the easy bit and also the least trustworthy bit. The useful idea is to
-separate extraction, weighting, synthesis, and precedence, so the model
-proposes candidate rules but the repository code decides what survives.
+## Getting the context
 
-I describe four ideas in the [slides](https://github.com/William-Blackie/code-review-skill-creator/blob/main/slides.md).
-
-- **Distributional semantics.** Review comments show how a team
-  actually talks about quality.
-- **Directive semantics.** Review comments are requests and
-  constraints, not just observations.
-- **Diachronic semantics.** Projects change habits over time, so
-  chronology matters.
-- **Conflict resolution.** When reviewers disagree, authority and
-  recency decide the winner.
-
-<Excalidraw
-    elements={pipeline}
-    aria-label="PR history and diff hunks go through extraction, weighting, synthesis and merging to create review standards and Cursor rules."
-/>
-
-## Building the Pipeline
-
-The pipeline is composed of lightweight, highly inspectable Python scripts:
-
-- `extract_prs.py`: Pulls merged pull requests and inline reviews from the GitHub GraphQL API.
-- `rank_authors.py`: Calculates reviewer authority weights based on active contribution and review counts.
-- `process_data.py`: Sorts pull requests chronologically and injects reviewer weights.
-- `run_synthesis.py`: Processes batch synthesis using an LLM.
-- `merge_rules.py`: Applies deterministic precedence logic to resolve rule conflicts.
-- `split_standards.py`: Generates the final Markdown skill and standard files.
-
-## Extracting Local Context
-
-In `extract_prs.py`, instead of ingesting entire code files, we extract the comment, the file path, and the review thread's `diffHunk` block:
+I built [code-review-skill-creator](https://github.com/William-Blackie/code-review-skill-creator)
+to try this out. A comment like “use the existing helper” is fairly
+useless on its own. GitHub gives me the bit of the diff it was left
+against as well.
 
 ```python
 comments.append(
@@ -89,11 +55,19 @@ comments.append(
 )
 ```
 
-This ensures the pipeline receives exactly the local code context necessary to understand the exact constraint the reviewer was enforcing.
+I group the reviews by date and ask a model to suggest rules for each
+batch. Each rule has a topic so I can compare it with earlier suggestions.
 
-## Reviewer Authority and Precedence
+<Excalidraw
+    elements={pipeline}
+    aria-label="Review comments and diffs are grouped, weighted and merged into a review skill and Cursor rules."
+/>
 
-Rather than letting the LLM guess which guidelines take precedence, we compute reviewer authority weights in Python and apply a deterministic merge policy:
+## What happens when reviewers disagree?
+
+I rank reviewers using their contributions and reviews on the project.
+A lower weight wins. If the weights match, I take the more recent batch.
+That bit lives in Python so I can see why a rule changed.
 
 ```python
 if nr["authority_weight"] < existing["authority_weight"]:
@@ -103,144 +77,26 @@ elif nr["authority_weight"] == existing["authority_weight"]:
         crs["rules"][topic_slug] = nr
 ```
 
-Lower authority weight wins. If authority ties, the later batch wins.
-That gives the project two useful properties: the model does not decide
-precedence policy, and the system can reflect habit changes over time
-instead of freezing the project at one moment.
+It's a rough measure. Reviewing a lot of pull requests doesn't make you
+an expert on Oracle. I'd still read the rules, particularly the ones
+that came from a single comment.
 
-## Why Chronological Batching Matters
+## Running it against Django
 
-Summarizing years of pull requests in one massive prompt loses the chronological context of coding style changes.
+You'll need Python, an authenticated GitHub CLI and a model set up in
+`opencode`. Run this from the project root.
 
-By dividing the review history into chronological batches, we preserve newer norms without ignoring historical context. Smaller batches are also cheaper to run and easier to debug.
-
-## Practical Demo: Generating a Django Review Skill
-
-The reference run uses Django’s pull requests. It needs an authenticated
-GitHub CLI and a configured `opencode` model.
-
-```bash
+```sh
 python3 scripts/extract_prs.py --repo django/django --years-back 2
 python3 scripts/rank_authors.py --repo django/django
 python3 scripts/process_data.py
 python3 scripts/run_synthesis.py
 ```
 
-### 1. Historical Review Input (PR History)
+I start with `REVIEW_STANDARDS.md` to see what came out. The generated
+`SKILL.md` points to smaller files under `references/`, so a review can
+pick up the database rules without reading the lot.
 
-During extraction, the pipeline parses your Git history for specific, recurring review feedback. For example, the tool might identify these two review comments from different points in your PR logs:
-
-- **PR #104 (Reviewer: `william`, Weight: 1.0)**:
-    > "Do not use standard `django.db.models.signals` (like `post_save`) to trigger email dispatches. These should be decoupled using an explicit background job queue (e.g. Django Q or Celery) so we don't block the request-response thread."
-- **PR #112 (Reviewer: `alex`, Weight: 0.7)**:
-    > "Use active imperative verbs in docstrings (e.g. 'Return the user profile' instead of 'Returns the user profile') for all form classes to stay consistent with the rest of the app."
-
-### 2. Generated output
-
-The project does not try to invent a complicated runtime. The output is
-a standalone skill repo containing markdown files:
-
-- `REVIEW_STANDARDS.md` as the consolidated rendered output.
-- `references/index.md` plus split theme files for selective loading.
-- `SKILL.md`, `AGENTS.md`, `CLAUDE.md`, and `.cursorrules` for
-  different tool ecosystems.
-
-The result is legible. A human can inspect the output, trim it, rewrite
-bad rules, or throw it away entirely.
-
-## Side-by-Side: Human Review vs. Automated Review Skill
-
-To see the real-world value of this approach, let's look at how the generated skill performs when faced with a newly opened pull request, compared to a manual human code review using an actual Django repository constraint.
-
-### The Scenario: Mixing TextField & SQL IN Lookups on Oracle
-
-In Django's ORM, `TextField` columns map to `NCLOB` (National Character Large Object) datatypes on the Oracle database backend. Oracle imposes strict limitations on `LOB` fields: standard comparison operators (like `=`) and lookup clauses (like `IN`) are explicitly forbidden on `LOB` columns in SQL query predicates.
-
-A contributor submits a pull request expanding the Django lookup test suite, adding a test case that filters a model using an `IN` operator on a `TextField` column.
-
-#### The Code Change (PR Diff):
-
-```diff
-# In tests/lookup/tests.py
- class LookupTests(TestCase):
-+    def test_in_lookup_in_filter_text_field(self):
-+        self.assertSequenceEqual(
-+            Season.objects.filter(
-+                In(F("nulled_text_field"), [F("nulled_text_field"), "special_value"])
-+            ),
-+            [self.s2],
-+        )
-```
-
-#### 1. The Human Review
-
-During the manual code review on GitHub, **Mariusz Felisiak (`@felixxm`)**, Django's lead ORM maintainer, reviews the PR and leaves the following feedback:
-
-<SurfaceCard className="my-6 p-6">
-**[Comment by @felixxm on `tests/lookup/tests.py:L1864`](https://github.com/django/django/pull/20437#discussion_r2644244696)**
-
-"This test crashes on Oracle because blob fields (e.g. `NCLOB`) are not allowed in the `IN()` clause. As far as I'm aware `TextFields` are unnecessary here, see #20453."
-
-</SurfaceCard>
-
-While Mariusz's review is highly accurate and prevents Oracle pipeline failures, this manual process has clear drawbacks:
-
-- It requires a human maintainer's deep knowledge of backend-specific SQL constraints to spot the Oracle-incompatible `TextField` lookup.
-- The issue is found only _after_ the contributor has pushed their changes and requested a review, causing a delay cycle in CI.
-
-#### 2. The Automated Review Skill
-
-When we run our custom review skill agent (configured via `repository-code-review.md`) against this PR diff, it immediately loads the synthesized database standard from `references/database.md` and generates this exact structured review:
-
-<SurfaceCard className="my-6 p-6">
-### 📋 Code Review Report
-
-**1. Change Summary**
-Add a new test case `test_in_lookup_in_filter_text_field` to verify standard `In` lookup queries on a model's `TextField` fields.
-
-**2. Findings**
-
-- **File:** `tests/lookup/tests.py`
-    - ⚠️ **High Priority: Invalid lookup datatype for Oracle backend**
-      The test uses `F("nulled_text_field")` (a `TextField`) within an `In()` lookup clause.
-      Oracle databases explicitly forbid standard query comparisons or `IN` lookup clauses on Large Object (`LOB`/`NCLOB`) columns. This will cause database-specific execution crashes during Oracle test runs.
-        - **Violated Standard:** _Avoid using TextField in IN() clause tests as they are not allowed on Oracle_
-        - **Reference:** [references/database.md](https://github.com/William-Blackie/code-review-skill-creator/blob/main/references/database.md#L3-L30)
-
-**3. Suggestions**
-
-Redefine the test case `test_in_lookup_in_filter_text_field` to filter on a character field (e.g., `name`) instead of a text field to avoid database constraints.
-
-**Corrected Code:**
-
-```python
-    def test_in_lookup_in_filter_char_field(self):
-        self.assertSequenceEqual(
-            Season.objects.filter(
-                In(F("name"), [F("name"), "special_value"])
-            ),
-            [self.s2],
-        )
-```
-
-</SurfaceCard>
-
-## Where it can go wrong
-
-The obvious failure modes are real:
-
-- Overfitting to comments that were situational rather than durable.
-- Reviewer authority is only approximated, not proven.
-- Projects with weak or inconsistent review culture will generate weak
-  standards.
-- Models can still hallucinate rule generality if the prompts are too
-  loose.
-
-That is why the deterministic merge layer matters, and why the output is
-designed for inspection instead of blind trust.
-
-## Summary
-
-Extracting code review standards from historical PR discussions provides an inspectable, repository-specific review skill. It is far more useful than a generic style guide because it is grounded in the real constraints your team enforces.
-
-</ArticleLayout>
+The [code](https://github.com/William-Blackie/code-review-skill-creator)
+and [slides](https://github.com/William-Blackie/code-review-skill-creator/blob/main/slides.md)
+are on GitHub.

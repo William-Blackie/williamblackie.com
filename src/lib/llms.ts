@@ -1,4 +1,4 @@
-import { getAllArticles, getArticleSourceBySlug } from '@/lib/articles'
+import { blog, getAllArticles, type Article } from '@/lib/articles'
 import {
     clientProjects,
     highlightedProjects,
@@ -259,88 +259,42 @@ ${renderProjectList(openSourceContributions)}
     ]
 }
 
-function extractArticleBody(source: string): string {
-    const match = source.match(
-        /<ArticleLayout[^>]*>\s*([\s\S]*?)\s*<\/ArticleLayout>/,
-    )
-
-    if (!match || match[1] === undefined) {
-        throw new Error('Unable to extract markdown body from article source.')
-    }
-
-    return match[1].trim()
-}
-
-async function renderArticleMarkdown(article: {
-    slug: string
-    title: string
-    description: string
-    author: string
-    date: string
-}): Promise<string> {
-    const source = await getArticleSourceBySlug(article.slug)
-    const body = extractArticleBody(source)
-
+function renderArticleMarkdown(article: Article): string {
     return toMarkdownDocument({
         title: article.title,
         description: article.description,
-        path: `/articles/${article.slug}`,
+        path: article.path,
         body: `
 - Published: ${article.date}
 - Author: ${article.author}
 
-${body}
+${article.body}
     `,
     })
-}
-
-async function renderArticlesIndexMarkdown(): Promise<string> {
-    const articles = await getAllArticles()
-
-    return toMarkdownDocument({
-        title: 'Articles',
-        description:
-            'Writing by William Blackie on software engineering, delivery, and tooling.',
-        path: '/articles',
-        body: `
-Practical write-ups from agency, freelance, and product work.
-
-## Articles
-
-${articles
-    .map(
-        (article) =>
-            `- [${article.title}](${markdownUrlForRoute(`/articles/${article.slug}`)}): ${article.description} Published ${article.date}.`,
-    )
-    .join('\n')}
-    `,
-    })
-}
-
-async function getArticlePages(): Promise<LlmsPage[]> {
-    const articles = await getAllArticles()
-
-    return articles.map((article) => ({
-        path: `/articles/${article.slug}`,
-        title: article.title,
-        description: article.description,
-        section: 'Writing',
-        renderMarkdown: () => renderArticleMarkdown(article),
-    }))
 }
 
 export async function getLlmsPages(): Promise<LlmsPage[]> {
+    const articles = await getAllArticles()
+    const index = articles.map(
+        (article) =>
+            `- [${article.title}](${markdownUrlForRoute(article.path)}) (${article.date}) — ${article.description}`,
+    )
+
     return [
         ...renderStaticPages(),
         {
-            path: '/articles',
-            title: 'Articles',
-            description:
-                'Writing by William Blackie on software engineering, delivery, and tooling.',
-            section: 'Writing' as const,
-            renderMarkdown: renderArticlesIndexMarkdown,
+            ...blog,
+            section: 'Writing',
+            renderMarkdown: () =>
+                toMarkdownDocument({ ...blog, body: index.join('\n') }),
         },
-        ...(await getArticlePages()),
+        ...articles.map((article) => ({
+            path: article.path,
+            title: article.title,
+            description: article.description,
+            section: 'Writing' as const,
+            renderMarkdown: () => renderArticleMarkdown(article),
+        })),
     ]
 }
 

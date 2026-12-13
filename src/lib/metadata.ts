@@ -29,7 +29,7 @@ interface ArticleSchemaInput {
     title: string
     description: string
     path: string
-    datePublished: string
+    date: string
     author?: string
     tags?: Array<string>
 }
@@ -73,7 +73,7 @@ export function createArticleMetadata({
     title,
     description,
     path,
-    datePublished,
+    date,
     tags,
 }: ArticleSchemaInput): Metadata {
     return {
@@ -90,7 +90,7 @@ export function createArticleMetadata({
             title,
             description,
             url: absoluteUrl(path),
-            publishedTime: datePublished,
+            publishedTime: date,
             authors: [siteName],
         },
         twitter: {
@@ -130,7 +130,7 @@ export function createArticleSchema({
     title,
     description,
     path,
-    datePublished,
+    date: datePublished,
     author = siteName,
     tags,
 }: ArticleSchemaInput): Record<string, unknown> {

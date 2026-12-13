@@ -265,6 +265,7 @@ function Avatar({
                 <Image
                     src={avatarImage}
                     alt=""
+                    loading="eager"
                     sizes={large ? '4rem' : '2.25rem'}
                     className={clsx(
                         'bg-ctp-surface0 rounded-full object-cover',

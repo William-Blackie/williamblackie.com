@@ -8,8 +8,7 @@ minimumReleaseAgeStrict: true
 blockExoticSubdeps: true
 trustLockfile: false
 trustPolicy: no-downgrade
-# @mermaid-js/parser 0.6.3 pins this January 2025 release without provenance.
-# Kept at the existing lockfile integrity until Excalidraw updates its parser.
+# Remove when Excalidraw's @mermaid-js/parser drops this pin.
 trustPolicyExclude:
     - langium@3.3.1
 

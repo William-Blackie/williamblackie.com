@@ -1,119 +1,64 @@
-import { ArticleLayout } from '@/components/ArticleLayout'
-import { createArticleMetadata } from '@/lib/metadata'
-
 export const article = {
-    title: 'Django: Better Many-to-Many Relationships in the Admin',
+    title: 'Many-to-many fields in the Django admin',
     description:
-        'How to improve the developer experience and usability of Many-to-Many relationships by explicitly defining your relations and using optimized admin widgets.',
-    author: 'William Blackie',
+        'How I name reverse relations and make it easier to find the right user or project for a feature flag.',
     date: '2026-05-21',
-    path: '/articles/m2m-django-admin',
-    tags: ['Django', 'Admin', 'DX', 'Architecture'],
+    tags: ['Django', 'Admin'],
     is_draft: true,
 }
 
-export const metadata = createArticleMetadata({
-    title: article.title,
-    description: article.description,
-    path: article.path,
-    datePublished: article.date,
-    tags: article.tags,
-})
+I've been spending a fair bit of time in the Django admin recently.
+Picking a user from a list of ten is fine. Picking one from a list of
+a few thousand gets old quite quickly.
 
-<ArticleLayout article={article}>
+## Finding a user's flags
 
-I have been spending time in the Django admin recently, and the default
-many-to-many widget keeps catching my eye for the wrong reasons. Whether
-it is feature flags, project membership, or permission trees, the default
-render is usually a list of raw IDs or a giant, unmanageable select box.
-It feels like a database tool wearing the mask of an admin interface.
-
-This is a short note on the two changes that have made the biggest
-difference for me: being explicit about the reverse relationship in the
-model, and switching the admin to widgets that respect how people
-actually scan a screen.
-
-## The problem
-
-When you link `User` or `Project` to a Waffle `Flag`, the default admin
-behaviour is a vertical select, or a raw ID field if you are unlucky.
-The result is the same either way:
-
-- **No context.** You see an ID, not a name.
-- **Search tax.** Finding the right record means going elsewhere,
-  copying an ID, and pasting it back.
-- **Visual noise.** Tabular inlines become unreadable once you have
-  more than a handful of rows.
-
-It is the kind of friction that gets quietly accepted because the model
-works, until someone on the team starts avoiding the admin entirely.
-
-## Make the model say what it means
-
-The first fix is on the model side. Waffle’s `AbstractUserFlag` defines
-the M2M relationships for you, which is convenient, but it locks you
-into generic reverse names like `flag_set` that read poorly in queries
-and even worse in code:
-
-```python
-from waffle.models import AbstractUserFlag
-
-class Flag(AbstractUserFlag):
-    pass
-```
-
-Here I give the reverse relations a name and add a link to our projects.
+I'm using django-waffle here. I want to be able to ask both a user and
+a project which flags they're on, so I give the reverse relations the
+same name.
 
 ```python
 from django.conf import settings
 from django.db import models
 from waffle.models import AbstractUserFlag
 
+
 class Flag(AbstractUserFlag):
     users = models.ManyToManyField(
-        settings.AUTH_USER_MODEL,
-        related_name='flags',  # user.flags.all() now reads cleanly
-        blank=True,
+        settings.AUTH_USER_MODEL, related_name="flags", blank=True
     )
-
     projects = models.ManyToManyField(
-        'common.Project',
-        related_name='flags',  # project.flags.all() too
-        blank=True,
+        "common.Project", related_name="flags", blank=True
     )
 ```
 
-Now I can use `user.flags.all()` and `project.flags.all()`. The
-`related_name` controls the Python API. The database table names stay
-the same when only that option changes.
+That gives me `user.flags.all()` and `project.flags.all()`. Changing
+`related_name` alone leaves the join table as it is.
 
-## Pick widgets that respect how people read
+## Finding a user in the admin
 
-For small relations, you can upgrade this to a searchable, two-column widget using `filter_horizontal`:
+For a handful of projects I like `filter_horizontal`. I can see what's
+available and what's already selected side by side.
 
 ```python
 from django.contrib import admin
 
+
 class FlagAdmin(admin.ModelAdmin):
-    # Replaces the multiple-select with a dual-box selector
-    filter_horizontal = ('users', 'projects')
+    filter_horizontal = ("projects",)
+    autocomplete_fields = ("users",)
 ```
 
-For larger datasets, where loading all users into the page is too slow, you should use `autocomplete_fields`. This uses Select2 to load choices via an AJAX request as the user types:
+For users I'd rather type an email address. `autocomplete_fields` fetches
+matches as I type, so the admin doesn't have to load every user up front.
+
+The bit that's easy to miss is where `search_fields` goes. It's on the
+admin for the model I'm searching, in this case `UserAdmin`.
 
 ```python
-class FlagAdmin(admin.ModelAdmin):
-    # Enables AJAX-backed search as you type
-    autocomplete_fields = ('users', 'projects')
+from django.contrib.auth.admin import UserAdmin
+
+
+class CustomUserAdmin(UserAdmin):
+    search_fields = ("email", "username")
 ```
-
-_Note: To use `autocomplete_fields`, the related models (`User` and `Project` in this case) must have `search_fields` defined in their respective `ModelAdmin` classes._
-
-## A small change, a quieter admin
-
-Neither change is novel on its own. Together they turn the admin from a
-database dump into something a non-engineer can use without a translator.
-That is usually the difference between an admin that gets used and one
-that gets worked around.
-
-</ArticleLayout>
