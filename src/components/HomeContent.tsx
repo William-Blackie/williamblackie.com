@@ -178,8 +178,12 @@ function Photos(): React.ReactElement {
     ]
 
     const cardVariants = {
-        initial: { y: 0 },
-        hover: {
+        initial: { x: '0%', y: 0 },
+        hover: (index: number) => ({
+            x:
+                index === 0 ? '25%'
+                : index === photoData.length - 1 ? '-25%'
+                : '0%',
             y: -10,
             zIndex: 10,
             transition: {
@@ -187,7 +191,7 @@ function Photos(): React.ReactElement {
                 stiffness: 360,
                 damping: 28,
             },
-        },
+        }),
     }
 
     const overlayVariants = {
@@ -205,6 +209,7 @@ function Photos(): React.ReactElement {
                 {photoData.map((data, index) => (
                     <motion.div
                         key={data.image.src}
+                        custom={index}
                         initial="initial"
                         whileHover="hover"
                         variants={cardVariants}

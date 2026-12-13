@@ -104,25 +104,6 @@
                 color-mix(in oklab, var(--color-ctp-crust) 8%, transparent);
     }
 
-    .mocha .theme-panel {
-        border-color: color-mix(
-            in oklab,
-            var(--color-ctp-surface0) 78%,
-            transparent
-        );
-        background:
-            linear-gradient(
-                180deg,
-                color-mix(in oklab, var(--color-ctp-surface0) 24%, transparent),
-                transparent
-            ),
-            color-mix(
-                in oklab,
-                var(--color-ctp-mantle) 74%,
-                var(--color-ctp-base)
-            );
-    }
-
     .theme-panel-interactive {
         transition-property:
             background-color, border-color, box-shadow, transform;

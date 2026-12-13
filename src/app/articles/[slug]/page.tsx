@@ -6,6 +6,9 @@ interface PageProps {
     params: Promise<{ slug: string }>
 }
 
+// Only serve slugs included by the draft filter in getAllArticles.
+export const dynamicParams = false
+
 export async function generateStaticParams() {
     const articles = await getAllArticles()
     return articles.map((article) => ({
