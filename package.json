@@ -3,12 +3,12 @@
     "author": "William Blackie <will@developerfy.com>",
     "version": "0.1.0",
     "private": true,
-    "packageManager": "pnpm@11.29.1+sha512.c13adfdbf6ba9addb9714ca4dc9538819d49c16ed3f142ff1d509c259df825378f6884aa6c673b0c67ded5d08e7ca5e052393a4d638f72ef3981472989836c73",
+    "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
     "browserslist": [
         ">0.3%, defaults, fully supports es6-module, maintained node versions"
     ],
     "engines": {
-        "node": "^24.0.0"
+        "node": "^26.0.0"
     },
     "scripts": {
         "dev": "next dev",
@@ -36,7 +36,7 @@
         "@giscus/react": "3.1.0",
         "@mdx-js/loader": "3.1.1",
         "@mdx-js/react": "3.1.1",
-        "@sentry/nextjs": "10.78.0",
+        "@sentry/nextjs": "11.27.0",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "clsx": "2.1.1",
@@ -54,20 +54,20 @@
         "@tailwindcss/postcss": "4.3.5",
         "@tailwindcss/typography": "0.5.20",
         "@types/mdx": "2.0.14",
-        "@types/node": "26.1.1",
+        "@types/node": "26.6.12",
         "axe-core": "4.14.1",
-        "eslint": "10.16.0",
+        "eslint": "10.17.0",
         "eslint-config-next": "16.5.1",
         "eslint-config-prettier": "10.2.0",
         "husky": "9.1.7",
         "lint-staged": "17.7.0",
         "next": "16.5.1",
         "playwright": "1.66.0",
-        "prettier": "3.9.5",
+        "prettier": "3.10.3",
         "prettier-plugin-tailwindcss": "0.8.1",
         "sharp": "0.35.6",
         "tailwindcss": "4.3.5",
-        "typescript": "6.0.3"
+        "typescript": "7.0.2"
     },
     "prettier": {
         "trailingComma": "all",

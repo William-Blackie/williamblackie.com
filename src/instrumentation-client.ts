@@ -9,10 +9,8 @@ if (dsn) {
             dsn,
             integrations: [Sentry.replayIntegration()],
             tracesSampleRate: 1,
-            enableLogs: true,
             replaysSessionSampleRate: 0.1,
             replaysOnErrorSampleRate: 1,
-            sendDefaultPii: true,
         })
         captureRouterTransitionStart = Sentry.captureRouterTransitionStart
     })
