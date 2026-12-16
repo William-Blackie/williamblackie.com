@@ -4,7 +4,7 @@ My site and blog. Built with Next.js, MDX and Tailwind CSS.
 
 ## Running it locally
 
-I use Node 24 and pnpm. No environment variables needed.
+I use Node 26 and pnpm 12. No environment variables needed.
 
 ```sh
 corepack enable pnpm
