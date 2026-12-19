@@ -2,7 +2,7 @@
 
 help:
 	@echo "Run make with one of these targets"
-	@echo "  install     Install locked dependencies"
+	@echo "  install     Install pinned tools and locked dependencies"
 	@echo "  dev         Run the site locally"
 	@echo "  lint        Check the code with ESLint"
 	@echo "  format      Format the code with Prettier"
@@ -15,13 +15,14 @@ help:
 	@echo "  clean       Remove the Next.js build"
 
 install:
-	pnpm install --frozen-lockfile
+	mise install --quiet
+	mise exec -- pnpm install --frozen-lockfile
 
 dev lint format check build start:
-	pnpm run $@
+	mise exec -- pnpm run $@
 
 outdated audit update:
-	pnpm $@
+	mise exec -- pnpm $@
 
 clean:
 	rm -rf .next
