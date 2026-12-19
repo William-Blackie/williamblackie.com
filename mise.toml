@@ -1,4 +1,4 @@
 [tools]
-node = "26.12.1"
+node = "26.15.1"
 npm = "11.21.3"
 "npm:corepack" = "0.37.0"
