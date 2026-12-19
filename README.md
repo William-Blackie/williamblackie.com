@@ -4,16 +4,17 @@ My site and blog. Built with Next.js, MDX and Tailwind CSS.
 
 ## Running it locally
 
-I use Node 26 and pnpm 12. No environment variables needed.
+Start with Make and [mise](https://mise.jdx.dev/). Mise installs Node 26, npm
+and Corepack from [mise.toml](mise.toml). Corepack runs the pnpm version
+pinned in [package.json](package.json). No environment variables needed.
 
 ```sh
-corepack enable pnpm
-pnpm install --frozen-lockfile
-pnpm dev
+make install
+make dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Run `pnpm check` before pushing.
-To test the production build, run `pnpm build && pnpm start`.
+Open [localhost:3000](http://localhost:3000). Run `make check` before pushing.
+To test the production build, run `make build && make start`.
 
 ## Writing a post
 
@@ -26,4 +27,4 @@ Set it to `false` to publish on the next build.
 ## Dependencies
 
 [pnpm](pnpm-workspace.yaml) waits two days for new releases and blocks
-unapproved build scripts. Run `pnpm audit` to check for known issues.
+unapproved build scripts. Run `make audit` to check for known issues.
