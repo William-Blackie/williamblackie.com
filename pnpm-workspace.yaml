@@ -28,3 +28,13 @@ overrides:
     postcss-selector-parser@<6.1.5: 7.2.1
     '@sentry/bundler-plugins>glob@13': 15.0.9
     mermaid>katex@0.16: 0.19.1
+    'eslint-config-next>typescript:peer': '-'
+
+# ESLint and Volar still need the TypeScript 6 compiler API.
+packageExtensions:
+    eslint-config-next:
+        dependencies:
+            typescript: 6.0.3
+    '@mdx-js/typescript-plugin':
+        dependencies:
+            typescript: 6.0.3
